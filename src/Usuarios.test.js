@@ -7,52 +7,35 @@ import React from "react";
 import { render, screen, waitFor, cleanup } from "@testing-library/react";
 import Usuarios from "./Usuarios";
 
-// Aumenta el tiempo máximo del test (por si el emulador tarda)
-jest.setTimeout(30000);
+jest.setTimeout(30000); // por si el emulador tarda
 
-let testEnv;
-let db;
-
-// 🔹 Antes de todos los tests: inicializamos el entorno Firebase local
-beforeAll(async () => {
-  console.log("✅ Conectado al emulador Firestore en localhost:8080");
-  testEnv = await initializeTestEnvironment({
-    projectId: "demo-testing-ifes",
+test("muestra los usuarios desde Firestore", async () => {
+  // 🧩 Inicializamos el entorno del emulador
+  const testEnv = await initializeTestEnvironment({
+    projectId: "testing-ifes",
     firestore: {
       host: "127.0.0.1",
       port: 8080,
     },
   });
 
-  // Creamos el Firestore del entorno de test (sin autenticación)
-  db = testEnv.unauthenticatedContext().firestore();
-});
+  // 🔹 Obtenemos una referencia a Firestore sin usuario autenticado
+  const db = testEnv.unauthenticatedContext().firestore();
 
-// 🔹 Limpieza del DOM entre tests
-afterEach(() => {
-  cleanup();
-});
-
-// 🔹 Al finalizar todos los tests, cerramos el entorno
-afterAll(async () => {
-  if (testEnv) {
-    await testEnv.cleanup();
-  }
-  await new Promise((resolve) => setTimeout(resolve, 500));
-});
-
-test("muestra los usuarios desde Firestore", async () => {
-  // 🧱 Insertamos datos falsos en la colección 'usuarios' del emulador
+  // 🔹 Insertamos datos falsos
   const usuariosColeccion = collection(db, "usuarios");
   await setDoc(doc(usuariosColeccion, "1"), { nombre: "Juan Perez" });
   await setDoc(doc(usuariosColeccion, "2"), { nombre: "Ana Morales" });
 
-  // 🧩 Renderizamos el componente de React
-  render(<Usuarios />);
+  // 🔹 Renderizamos el componente usando el mismo db del emulador
+  render(<Usuarios db={db} />);
 
-  // 🔍 Verificamos que los nombres aparecen en pantalla
+  // 🔹 Verificamos que los nombres aparezcan
   await waitFor(() => {
     expect(screen.getByText("Juan Perez")).toBeInTheDocument();
     expect(screen.getByText("Ana Morales")).toBeInTheDocument();
   });
+
+  // 🔹 Limpiamos el entorno
+  await testEnv.cleanup();
 });

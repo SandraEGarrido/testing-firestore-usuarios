@@ -1,27 +1,24 @@
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect } from "react";
+import { collection, getDocs } from "firebase/firestore";
+import { db as defaultDb } from "../firebaseConfig"; // 👈 renombramos el db original
 
-import { collection, getDocs } from "firebase/firestore"
-import { db } from "../firebaseConfig"
+export default function Usuarios({ db = defaultDb }) { // 👈 si no se pasa db, usa el de firebaseConfig
+  const [usuarios, setUsuarios] = useState([]);
 
-export default function Usuarios(props) {
+  useEffect(() => {
+    const consultarUsuarios = async () => {
+      const query = await getDocs(collection(db, "usuarios"));
+      setUsuarios(query.docs.map((doc) => doc.data()));
+    };
 
-    const [usuarios, setUsuarios] = useState([])
+    consultarUsuarios();
+  }, [db]); // 👈 se ejecuta si cambia el db
 
-    useEffect( () => {
-
-        const consulartUsuarios = async () => {
-
-            const query = await getDocs(collection(db, "usuarios"))
-
-            setUsuarios(query.docs.map(doc => doc.data()));
-        }
-
-        consulartUsuarios();
-    }, [])
-
-    return(
-        <ul>
-            {usuarios.map((usuario, index) => <li key={index}>{usuario.nombre}</li>)}
-        </ul>
-    )
+  return (
+    <ul>
+      {usuarios.map((usuario, i) => (
+        <li key={i}>{usuario.nombre}</li>
+      ))}
+    </ul>
+  );
 }
